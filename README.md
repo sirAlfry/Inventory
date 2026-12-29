@@ -1,5 +1,7 @@
 # Inventory System — Unity Programming Test
 
+> 🇬🇧 **In short:** a first-person inventory system in Unity 6 and C#. Pick up items, stack them, use them and rearrange them with drag and drop. Items are ScriptableObjects, and the UI follows the inventory through events, so new item types need no changes to the existing code.
+
 Prototipo Unity in prima persona realizzato per un "Programming Test for Unity Developer": un sistema di inventario completo e funzionante in cui il giocatore può raccogliere, visualizzare, usare e riorganizzare (drag & drop) gli oggetti in una scena 3D in prima persona.
 
 ## Funzionalità
