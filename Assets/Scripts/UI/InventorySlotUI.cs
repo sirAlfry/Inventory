@@ -1,7 +1,9 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using PrimeTween;
 using InventorySystem.Core;
+using InventorySystem.Items;
 
 namespace InventorySystem.UI
 {
@@ -10,7 +12,8 @@ namespace InventorySystem.UI
     ///  - la visualizzazione di icona + quantita';
     ///  - il click sinistro per usare l'item;
     ///  - il drag & drop per riorganizzare l'inventario, tramite le interfacce
-    ///    standard dell'EventSystem di Unity (IBeginDragHandler, IDragHandler, ecc.).
+    ///    standard dell'EventSystem di Unity (IBeginDragHandler, IDragHandler, ecc.);
+    ///  - le animazioni: ingrandimento al passaggio del mouse e rimbalzo quando arriva un item.
     ///
     /// Nota implementativa sul drag & drop: non spostiamo l'elemento UI reale che viene
     /// trascinato. Invece cloniamo la sua icona su un Canvas "drag layer" di primo piano,
@@ -20,7 +23,8 @@ namespace InventorySystem.UI
     /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
     public class InventorySlotUI : MonoBehaviour,
-        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler,
+        IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private Image iconImage;
         [SerializeField] private Text quantityText; // sostituire con TMP_Text se si usa TextMeshPro
@@ -29,6 +33,10 @@ namespace InventorySystem.UI
         private InventoryUI ownerUI;
         private int slotIndex;
         private CanvasGroup canvasGroup;
+
+        // Ultimo contenuto mostrato: serve a capire se nello slot e' arrivato qualcosa.
+        private ItemData shownItem;
+        private int shownQuantity;
 
         private void Awake() => canvasGroup = GetComponent<CanvasGroup>();
 
@@ -53,6 +61,12 @@ namespace InventorySystem.UI
 
             quantityText.gameObject.SetActive(hasItem && slot.Item.IsStackable && slot.Quantity > 1);
             quantityText.text = hasItem ? slot.Quantity.ToString() : string.Empty;
+
+            if (hasItem && (slot.Item != shownItem || slot.Quantity > shownQuantity))
+                AnimateScale(iconImage.transform, 0.6f, 1f, 0.3f, Ease.OutBack);
+
+            shownItem = slot.Item;
+            shownQuantity = slot.Quantity;
         }
 
         /// <summary>Click sinistro su uno slot usa l'item che contiene.</summary>
@@ -60,6 +74,18 @@ namespace InventorySystem.UI
         {
             if (eventData.button != PointerEventData.InputButton.Left) return;
             inventory.UseItem(slotIndex, ownerUI.ItemUser);
+        }
+
+        public void OnPointerEnter(PointerEventData eventData) =>
+            AnimateScale(transform, transform.localScale.x, 1.08f, 0.12f, Ease.OutQuad);
+
+        public void OnPointerExit(PointerEventData eventData) =>
+            AnimateScale(transform, transform.localScale.x, 1f, 0.12f, Ease.OutQuad);
+
+        private static void AnimateScale(Transform target, float from, float to, float duration, Ease ease)
+        {
+            Tween.StopAll(target); // PrimeTween non ferma da solo l'animazione precedente sullo stesso oggetto
+            Tween.Scale(target, from, to, duration, ease);
         }
 
         public void OnBeginDrag(PointerEventData eventData)
